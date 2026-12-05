@@ -1,0 +1,23 @@
+[Unit]
+Description=ee-paper Lightweight Digital Newspaper & Magazine Monolith
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/ee-paper
+EnvironmentFile=-/opt/ee-paper/.env
+ExecStart=/opt/ee-paper/ee-paper-linux-amd64
+Restart=always
+RestartSec=3
+Environment=GOMEMLIMIT=450MiB
+MemoryMax=550M
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+# Uncomment below when AUTO_TLS=true so www-data can bind ports 80 & 443:
+# AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+# Compiled monolith binaries
+ee-paper.exe
+ee-paper-linux-*
+*.exe
+*.out
+*.test
+
+# Secrets, private SSH keys, certificates & environment files
+*.key
+*.key.pub
+*.pem
+*.zip
+.env
+.env.*
+!.env.example
+
+# Runtime SQLite database, WAL files, media & ACME certs
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Frontend dependencies & build outputs
+web/node_modules/
+web/*.tsbuildinfo
+backend/cmd/eepaper/dist/assets/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
