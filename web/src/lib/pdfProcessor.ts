@@ -335,6 +335,53 @@ async function canvasToCompactBlob(
   return { blob: jpg || new Blob(), ext: '.jpg' };
 }
 
+function mupdfPixmapToImageData(pix: {
+  getWidth: () => number;
+  getHeight: () => number;
+  getStride: () => number;
+  getNumberOfComponents: () => number;
+  getPixels: () => Uint8ClampedArray;
+}): ImageData {
+  const pw = pix.getWidth();
+  const ph = pix.getHeight();
+  const stride = pix.getStride();
+  const nComp = pix.getNumberOfComponents();
+  const src = pix.getPixels();
+  const rgba = new Uint8ClampedArray(pw * ph * 4);
+
+  if (nComp === 3) {
+    for (let y = 0; y < ph; y++) {
+      let s = y * stride;
+      let d = y * pw * 4;
+      for (let x = 0; x < pw; x++) {
+        rgba[d] = src[s];
+        rgba[d + 1] = src[s + 1];
+        rgba[d + 2] = src[s + 2];
+        rgba[d + 3] = 255;
+        s += 3;
+        d += 4;
+      }
+    }
+  } else if (nComp === 4) {
+    // Composite premultiplied RGBA over opaque white paper (#FFFFFF)
+    for (let y = 0; y < ph; y++) {
+      let s = y * stride;
+      let d = y * pw * 4;
+      for (let x = 0; x < pw; x++) {
+        const inv = 255 - src[s + 3];
+        rgba[d] = Math.min(255, src[s] + inv);
+        rgba[d + 1] = Math.min(255, src[s + 1] + inv);
+        rgba[d + 2] = Math.min(255, src[s + 2] + inv);
+        rgba[d + 3] = 255;
+        s += 4;
+        d += 4;
+      }
+    }
+  }
+
+  return new ImageData(rgba, pw, ph);
+}
+
 /**
  * Lazy-loads MuPDF WASM (for crisp, seam-free rasterization on CorelDRAW/PageMaker tiled PDFs)
  * alongside PDF.js (for normalized top-left glyph bounding boxes & vector rules/photo layout hints)
@@ -394,10 +441,11 @@ export async function processPDFInBrowser(
         mPage = mupdfDoc.loadPage(pNo - 1);
         const bounds = mPage.getBounds();
         const mScale = Math.min(2.4, Math.max(1.2, targetWidth / Math.max(1, bounds[2] - bounds[0])));
+        // alpha=false renders onto an opaque #FFFFFF paper backdrop (alpha=true starts as transparent black 0,0,0,0)
         pix = mPage.toPixmap(
           mupdfMod.Matrix.scale(mScale, mScale),
           mupdfMod.ColorSpace.DeviceRGB,
-          true,
+          false,
           true,
         );
         const pw = pix.getWidth();
@@ -406,8 +454,7 @@ export async function processPDFInBrowser(
         canvas.height = ph;
         const mCtx = canvas.getContext('2d', { alpha: false });
         if (mCtx) {
-          const rgba = new Uint8ClampedArray(pix.getPixels());
-          mCtx.putImageData(new ImageData(rgba, pw, ph), 0, 0);
+          mCtx.putImageData(mupdfPixmapToImageData(pix), 0, 0);
           renderedWithMuPDF = true;
         }
       } catch {
@@ -435,7 +482,7 @@ export async function processPDFInBrowser(
 
     const { blob: imageBlob, ext: imageExt } = await canvasToCompactBlob(canvas, 0.86);
 
-    // Render lightweight 340px wide thumbnail
+    // Render lightweight 340px wide thumbnail on opaque white backdrop
     const thumbW = 340;
     const thumbH = Math.round((canvas.height * thumbW) / canvas.width);
     const thumbCanvas = document.createElement('canvas');
@@ -443,6 +490,8 @@ export async function processPDFInBrowser(
     thumbCanvas.height = thumbH;
     const tCtx = thumbCanvas.getContext('2d', { alpha: false });
     if (tCtx) {
+      tCtx.fillStyle = '#ffffff';
+      tCtx.fillRect(0, 0, thumbW, thumbH);
       tCtx.imageSmoothingQuality = 'high';
       tCtx.drawImage(canvas, 0, 0, thumbW, thumbH);
     }

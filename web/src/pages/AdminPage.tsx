@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   Upload,
   Layers,
@@ -6,6 +6,7 @@ import {
   Megaphone,
   Receipt,
   BookCopy,
+  BookOpen,
   MessageSquare,
   Trash2,
   Plus,
@@ -45,7 +46,9 @@ import {
 import { parseDateAndTitleFromFilename, processPDFInBrowser } from '../lib/pdfProcessor';
 import { TrafficAnalyticsPanel } from '../components/TrafficAnalyticsPanel';
 
-type AdminTab = 'editions' | 'editor' | 'traffic' | 'whatsapp' | 'features' | 'publications' | 'ads' | 'billing' | 'comments';
+const AdminHowToUseGuide = lazy(() => import('../components/AdminHowToUseGuide'));
+
+type AdminTab = 'editions' | 'editor' | 'traffic' | 'whatsapp' | 'features' | 'publications' | 'ads' | 'billing' | 'comments' | 'guide';
 
 const FEATURE_META: {
   key: keyof ClientFeatures;
@@ -581,6 +584,17 @@ export const AdminPage: React.FC = () => {
           <span className="text-xs text-slate-400">Plan: {tenant?.plan_name}</span>
         </div>
         <div className="flex items-center gap-3 text-xs">
+          <button
+            type="button"
+            onClick={() => setTab('guide')}
+            className={`flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold transition cursor-pointer ${
+              tab === 'guide'
+                ? 'bg-red-600 text-white'
+                : 'bg-white/10 text-slate-100 hover:bg-white/20'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5" /> How to Use
+          </button>
           <a
             href={`/${tenant ? `?tenant=${tenant.slug}` : ''}`}
             target="_blank"
@@ -590,10 +604,12 @@ export const AdminPage: React.FC = () => {
             Live Reader <ExternalLink className="h-3.5 w-3.5" />
           </a>
           <button
+            type="button"
             onClick={() => {
               fetch('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
               setAuthToken(null);
               setAuthed(false);
+              setTab('editions');
             }}
             className="flex items-center gap-1 text-slate-400 hover:text-white cursor-pointer"
           >
@@ -603,7 +619,7 @@ export const AdminPage: React.FC = () => {
       </header>
 
       {/* Navigation Tabs */}
-      <nav className="bg-white border-b border-slate-200 px-5 flex gap-1 overflow-x-auto text-xs font-semibold">
+      <nav aria-label="Publisher Studio Sections" className="bg-white border-b border-slate-200 px-5 flex gap-1 overflow-x-auto text-xs font-semibold">
         {[
           { id: 'editions', label: 'Editions & PDF Upload', icon: Upload },
           { id: 'editor', label: 'Visual Section Editor', icon: Layers },
@@ -614,14 +630,16 @@ export const AdminPage: React.FC = () => {
           ...(tenant?.features.direct_ads ? [{ id: 'ads', label: 'Sponsor Ads', icon: Megaphone }] : []),
           ...(tenant?.features.ebilling ? [{ id: 'billing', label: 'Ad eBilling', icon: Receipt }] : []),
           { id: 'comments', label: `Comments (${comments.length})`, icon: MessageSquare },
+          { id: 'guide', label: 'How to Use', icon: BookOpen },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => setTab(item.id as AdminTab)}
-              className={`flex items-center gap-1.5 px-4 py-3.5 border-b-2 whitespace-nowrap transition cursor-pointer ${
+              className={`flex items-center gap-1.5 px-4 py-3.5 border-b-2 whitespace-nowrap transition cursor-pointer shrink-0 ${
                 active ? 'border-red-600 text-red-700' : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -1903,6 +1921,19 @@ export const AdminPage: React.FC = () => {
               setTraffic(latest);
             }}
           />
+        )}
+
+        {/* TAB: HOW TO USE GUIDE (AVAILABLE ONLY AFTER ADMIN LOGIN) */}
+        {tab === 'guide' && (
+          <Suspense
+            fallback={
+              <div className="rounded-2xl bg-white p-10 text-center text-xs font-semibold text-slate-500 border border-slate-200">
+                Loading Studio Operations Guide...
+              </div>
+            }
+          >
+            <AdminHowToUseGuide tenant={tenant} onNavigateTab={(nextTab) => setTab(nextTab)} />
+          </Suspense>
         )}
 
       </main>
