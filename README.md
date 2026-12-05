@@ -58,3 +58,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
   - `eepaper-multitenant-domains` — Client onboarding, custom domains, `AUTO_TLS`, and release cut-off times.
   - `eepaper-sharing-monetization` — Branded WhatsApp QR clippings, OpenGraph cards, ads, and GST invoicing.
   - `eepaper-cloud-deploy-ops` — 1 GB RAM Free-Tier VM deployment, `systemd`, and SQLite `WAL` hot backups.
+
+---
+
+## License
+
+`ee-paper` is licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)** (Copyright © 2026 Prashanth Sunkadh), matching its bundled `mupdf` (`AGPL-3.0-or-later`) dependency.
+
